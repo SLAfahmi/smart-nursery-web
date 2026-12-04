@@ -162,6 +162,20 @@ class DashboardController extends Controller
         $relay = $validated['relay'] === 'main' ? 'main' : (int) $validated['relay'];
         $on = (bool) $validated['on'];
 
+        // Batas valve terbuka bersamaan, sama dengan firmware (MAX_CONCURRENT_IRRIGATION)
+        if ($relay !== 'main' && $on) {
+            $snapshot = DeviceState::where('device_key', DeviceControl::DEVICE_KEY)->first()?->state;
+            $open = $deviceControl->expectedOpenValves($snapshot);
+            $max = config('nursery.max_valves');
+
+            if (!in_array($relay, $open, true) && count($open) >= $max) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => "Maksimal {$max} valve aktif bersamaan. Matikan valve lain dulu.",
+                ], 409);
+            }
+        }
+
         $deviceControl->queueRelay($relay, $on);
         $deviceControl->updated_by_user_id = $user->id;
         $deviceControl->save();

@@ -14,6 +14,10 @@ return [
     // Jumlah zona irigasi (firmware: NUM_ZONES)
     'zones' => (int) env('NURSERY_ZONES', 3) ?: 3,
 
+    // Batas valve zona yang boleh terbuka bersamaan (firmware: MAX_CONCURRENT_IRRIGATION).
+    // Di mode Manual, perintah menyalakan valve ditolak jika batas ini sudah tercapai.
+    'max_valves' => (int) env('NURSERY_MAX_VALVES', 3) ?: 3,
+
     // Jumlah slot jadwal per zona (firmware: MAX_SCHEDULES)
     'schedule_slots' => 3,
 

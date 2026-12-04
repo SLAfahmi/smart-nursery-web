@@ -159,6 +159,32 @@ class DeviceControl extends Model
     }
 
     /**
+     * Nomor zona yang valvenya akan terbuka setelah perintah tertunda diterapkan alat:
+     * status dari telemetry terakhir, ditimpa perintah relay yang belum terkirim.
+     *
+     * @param  array|null  $snapshot  DeviceState::state
+     * @return array<int, int>
+     */
+    public function expectedOpenValves(?array $snapshot): array
+    {
+        // Firmware mematikan semua relay saat mode berganti, jadi valve dari snapshot
+        // mode lain (mis. Auto yang sedang menyiram) tidak dihitung
+        $zones = ($snapshot['system_mode'] ?? null) === 1 ? ($snapshot['zones'] ?? []) : [];
+
+        $open = [];
+        foreach ($zones as $zone) {
+            $open[(int) $zone['zone_id']] = (bool) ($zone['relay_status'] ?? false);
+        }
+        foreach ($this->pendingRelayStates() as $relay => $on) {
+            if ($relay !== 'main') {
+                $open[(int) $relay] = $on;
+            }
+        }
+
+        return array_keys(array_filter($open));
+    }
+
+    /**
      * @param  string|int  $relay  "main" (pompa utama) atau nomor zona
      */
     public function queueRelay(string|int $relay, bool $on): void
@@ -191,6 +217,8 @@ class DeviceControl extends Model
         }
 
         return $fresh
+            // OFF dulu: firmware menolak valve ON jika batas valve terbuka sudah tercapai
+            ->sortBy(fn ($command) => (bool) $command['on'])
             ->map(fn ($command, $relay) => [
                 'relay' => $relay === 'main' ? 'main' : (int) $relay,
                 'on' => (bool) $command['on'],

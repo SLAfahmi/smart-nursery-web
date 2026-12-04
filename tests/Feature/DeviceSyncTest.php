@@ -195,6 +195,50 @@ class DeviceSyncTest extends TestCase
         $this->assertNull(DeviceControl::first()->pending_relays);
     }
 
+    public function test_relay_is_rejected_when_max_valves_reached(): void
+    {
+        config(['nursery.max_valves' => 2]);
+        $user = User::factory()->create();
+        $this->control();
+
+        // Alat melaporkan zona 1 terbuka di mode Manual
+        $zones = $this->telemetry(5)['zones'];
+        $zones[0]['relay'] = true;
+        $this->sendTelemetry($this->telemetry(5, ['system_mode' => 1, 'zones' => $zones]));
+
+        $this->actingAs($user)->postJson('/api/toggle-relay', ['relay' => 2, 'on' => true])->assertOk();
+        $this->actingAs($user)->postJson('/api/toggle-relay', ['relay' => 3, 'on' => true])
+            ->assertStatus(409)
+            ->assertJson(['status' => 'error']);
+
+        // Mematikan valve selalu boleh, lalu zona 3 bisa dinyalakan
+        $this->actingAs($user)->postJson('/api/toggle-relay', ['relay' => 1, 'on' => false])->assertOk();
+        $this->actingAs($user)->postJson('/api/toggle-relay', ['relay' => 3, 'on' => true])->assertOk();
+
+        // Perintah OFF dikirim lebih dulu dari ON
+        $this->sendTelemetry($this->telemetry(4))
+            ->assertJsonPath('device_command.relays', [
+                ['relay' => 1, 'on' => false],
+                ['relay' => 2, 'on' => true],
+                ['relay' => 3, 'on' => true],
+            ]);
+    }
+
+    public function test_valves_from_other_mode_are_not_counted(): void
+    {
+        config(['nursery.max_valves' => 1]);
+        $user = User::factory()->create();
+        $this->control();
+
+        // Telemetry terakhir masih dari mode Auto dengan zona 1 menyiram.
+        // Firmware mematikan relay itu saat pindah ke Manual, jadi tidak ikut dihitung.
+        $zones = $this->telemetry(5)['zones'];
+        $zones[0]['relay'] = true;
+        $this->sendTelemetry($this->telemetry(4, ['system_mode' => 0, 'zones' => $zones]));
+
+        $this->actingAs($user)->postJson('/api/toggle-relay', ['relay' => 2, 'on' => true])->assertOk();
+    }
+
     public function test_unknown_relay_is_rejected(): void
     {
         $user = User::factory()->create();
