@@ -18,17 +18,14 @@ return [
     // Di mode Manual, perintah menyalakan valve ditolak jika batas ini sudah tercapai.
     'max_valves' => (int) env('NURSERY_MAX_VALVES', 3) ?: 3,
 
-    // Jumlah slot jadwal per zona (firmware: MAX_SCHEDULES)
-    'schedule_slots' => 3,
+    
+    'schedule_slots' => 3, // Jumlah slot jadwal per zona (firmware: MAX_SCHEDULES)
 
-    // Jadwal dilewati jika kelembaban tanah zona di atas nilai ini (firmware: SCHEDULE_SOIL_MAX)
-    'schedule_soil_max' => 60,
-
-    // Jeda serap air setelah zona selesai menyiram, dalam detik (firmware: SOAK_DELAY_SEC)
-    'soak_delay' => 15,
-
-    // Token perangkat, dikirim ESP32 lewat header X-Device-Token (firmware: DEVICE_KEY)
-    'device_token' => env('DEVICE_TOKEN'),
+    'schedule_soil_max' => 60, // Jadwal dilewati jika kelembaban tanah zona di atas nilai ini (firmware: SCHEDULE_SOIL_MAX)
+   
+    'soak_delay' => 15,  // Jeda serap air setelah zona selesai menyiram, dalam detik (firmware: SOAK_DELAY_SEC)
+   
+    'device_token' => env('DEVICE_TOKEN'), // Token perangkat, dikirim ESP32 lewat header X-Device-Token (firmware: DEVICE_KEY)
 
     // Telemetry live masuk tiap 5 detik. Riwayat (sensor_logs) hanya disimpan tiap
     // interval ini, atau saat status relay / zona / mode berubah. Data offline selalu disimpan.
@@ -37,10 +34,7 @@ return [
     // Riwayat lebih lama dari ini dihapus oleh `php artisan model:prune` (terjadwal harian)
     'history_retention_days' => (int) env('NURSERY_HISTORY_RETENTION_DAYS', 90),
 
-    // Kode pendaftaran bersama. Situs ini publik dan setiap akun bisa mengendalikan pompa, jadi
-    // halaman "Daftar Akun" hanya aktif jika REGISTRATION_CODE diisi minimal 8 karakter
-    // (kode pendek mudah ditebak). Kosong / terlalu pendek = pendaftaran mati (null).
-    // Admin membagikan kode ini sendiri (mis. lewat WhatsApp). Kode bocor? Ganti nilainya di .env.
+    // Kode pendaftaran bersama. Situs ini publik dan setiap akun bisa mengendalikan pompa, 
     // Akun juga tetap bisa dibuat admin lewat `php artisan nursery:user`.
     'registration_code' => (function () {
         $code = trim((string) env('REGISTRATION_CODE', ''));

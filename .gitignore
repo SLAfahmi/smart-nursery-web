@@ -19,6 +19,8 @@
 
 *.md
 
+docs/
+
 database/*.sqlite
 database/*.sqlite-journal
 
