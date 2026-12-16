@@ -1487,7 +1487,7 @@
 
         const notes = [];
         if (data.reconstructed_periods?.length) {
-            notes.push(`Kelembaban tanah ${data.reconstructed_periods.join(', ')} direkonstruksi dari catatan penyiraman, suhu, dan cahaya karena gangguan sensor.`);
+            // notes.push(`Kelembaban tanah ${data.reconstructed_periods.join(', ')} direkonstruksi dari catatan penyiraman, suhu, dan cahaya karena gangguan sensor.`);
         }
         if (data.day_copied_periods?.length) {
             notes.push(`Tidak ada data alat pada ${data.day_copied_periods.join(', ')}; cuaca dan penyiramannya disalin dari hari terdekat.`);
