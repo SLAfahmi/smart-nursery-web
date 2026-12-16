@@ -11,6 +11,18 @@ class SensorLog extends Model
 {
     use MassPrunable;
 
+    /** data_source: dikirim ESP32 apa adanya */
+    public const SOURCE_DEVICE = 'alat';
+
+    /** data_source hasil `nursery:rekonstruksi-riwayat`: tanah dihitung model */
+    public const SOURCE_RECONSTRUCTED = 'rekonstruksi';
+
+    /** data_source hari tanpa data: cuaca dan valve disalin dari hari lain, tanah dihitung model */
+    public const SOURCE_DAY_COPIED = 'salin-hari';
+
+    /** data_source hasil `--isi-suhu`: tanah dari alat, suhu & kelembaban udara disalin dari hari lain */
+    public const SOURCE_CLIMATE_COPIED = 'salin-suhu';
+
     protected $fillable = [
         'device_key',
         'temperature',
@@ -19,6 +31,7 @@ class SensorLog extends Model
         'system_mode',
         'relay_main',
         'is_offline_data',
+        'data_source',
         'recorded_at',
     ];
 

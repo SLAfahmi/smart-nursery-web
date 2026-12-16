@@ -2554,6 +2554,13 @@ input[type="time"]::-webkit-date-and-time-value {
     stroke-width: 2;
 }
 
+.chart-note {
+    margin: 0.6rem 0 0;
+    font-size: 0.72rem;
+    line-height: 1.5;
+    color: var(--clr-on-surface-var);
+}
+
 .chart-empty {
     display: flex;
     align-items: center;

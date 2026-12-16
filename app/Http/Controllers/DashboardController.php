@@ -393,7 +393,8 @@ class DashboardController extends Controller
             array_push($row,
                 $log->relay_main ? 'ON' : 'OFF',
                 self::MODE_NAMES[$log->system_mode] ?? $log->system_mode,
-                $log->is_offline_data ? 'Offline' : 'Live',
+                // Kosong = tidak sepenuhnya data alat (dijelaskan di tab Statistik)
+                $log->data_source !== SensorLog::SOURCE_DEVICE ? null : ($log->is_offline_data ? 'Offline' : 'Live'),
             );
 
             yield $row;

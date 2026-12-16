@@ -303,6 +303,7 @@
                 <div class="chart-legend" id="soil-legend"></div>
             </div>
             <div class="chart-box chart-box--tall" id="chart-soil"></div>
+            <p class="chart-note" id="reconstruction-note" hidden></p>
         </div>
 
         <details class="stats-details">
@@ -1483,6 +1484,21 @@
         const { ticks, tips } = data.labels;
         const offline = data.offline_count ? ` (${data.offline_count} dari buffer offline)` : '';
         document.getElementById('stats-meta').textContent = `${data.record_count} data tercatat${offline} · diperbarui ${data.generated_at}`;
+
+        const notes = [];
+        if (data.reconstructed_periods?.length) {
+            notes.push(`Kelembaban tanah ${data.reconstructed_periods.join(', ')} direkonstruksi dari catatan penyiraman, suhu, dan cahaya karena gangguan sensor.`);
+        }
+        if (data.day_copied_periods?.length) {
+            notes.push(`Tidak ada data alat pada ${data.day_copied_periods.join(', ')}; cuaca dan penyiramannya disalin dari hari terdekat.`);
+        }
+        if (data.climate_copied_periods?.length) {
+            notes.push(`Suhu dan kelembaban udara ${data.climate_copied_periods.join(', ')} disalin dari hari terdekat karena sensornya dilepas.`);
+        }
+        if (notes.length) notes.push('Di export, kolom Sumber data ini kosong.');
+        const note = document.getElementById('reconstruction-note');
+        note.hidden = !notes.length;
+        note.textContent = notes.join(' ');
 
         setStatTile('temp', data.summary.temperature, 1);
         setStatTile('hum', data.summary.humidity, 1);

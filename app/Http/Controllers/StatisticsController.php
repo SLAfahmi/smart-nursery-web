@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\SensorLog;
 use App\Models\ZoneLog;
 use App\Support\RunningStat;
 use Illuminate\Http\JsonResponse;
@@ -55,6 +56,9 @@ class StatisticsController extends Controller
             'irrigation' => $zones['irrigation'],
             'record_count' => $climate['record_count'],
             'offline_count' => $climate['offline_count'],
+            'reconstructed_periods' => $climate['reconstructed_periods'],
+            'day_copied_periods' => $climate['day_copied_periods'],
+            'climate_copied_periods' => $climate['climate_copied_periods'],
             'generated_at' => $this->to->format('d/m H:i'),
         ]);
     }
@@ -71,14 +75,18 @@ class StatisticsController extends Controller
 
         $recordCount = 0;
         $offlineCount = 0;
+        $sourceDays = [SensorLog::SOURCE_RECONSTRUCTED => [], SensorLog::SOURCE_DAY_COPIED => [], SensorLog::SOURCE_CLIMATE_COPIED => []];
         $rows = DB::table('sensor_logs')
             ->whereBetween('recorded_at', [$this->from, $this->to])
-            ->select('recorded_at', 'temperature', 'humidity', 'light_level', 'is_offline_data')
+            ->select('recorded_at', 'temperature', 'humidity', 'light_level', 'is_offline_data', 'data_source')
             ->cursor();
 
         foreach ($rows as $row) {
             $recordCount++;
             $offlineCount += $row->is_offline_data ? 1 : 0;
+            if (isset($sourceDays[$row->data_source])) {
+                $sourceDays[$row->data_source][substr($row->recorded_at, 0, 10)] = true;
+            }
             $index = $this->bucketIndex(strtotime($row->recorded_at));
 
             foreach (self::CLIMATE as $metric => $digits) {
@@ -100,7 +108,35 @@ class StatisticsController extends Controller
             'series' => $series,
             'record_count' => $recordCount,
             'offline_count' => $offlineCount,
+            'reconstructed_periods' => $this->dayPeriods(array_keys($sourceDays[SensorLog::SOURCE_RECONSTRUCTED] + $sourceDays[SensorLog::SOURCE_DAY_COPIED])),
+            'day_copied_periods' => $this->dayPeriods(array_keys($sourceDays[SensorLog::SOURCE_DAY_COPIED])),
+            'climate_copied_periods' => $this->dayPeriods(array_keys($sourceDays[SensorLog::SOURCE_CLIMATE_COPIED])),
         ];
+    }
+
+    /**
+     * Gabungkan tanggal berurutan: [2026-11-11, 2026-11-12, 2026-12-05] => ["11/11–12/11", "05/12"]
+     *
+     * @param  string[]  $days
+     * @return string[]
+     */
+    private function dayPeriods(array $days): array
+    {
+        sort($days);
+        $periods = [];
+        foreach ($days as $day) {
+            $last = array_key_last($periods);
+            if ($last !== null && Carbon::parse($periods[$last][1])->addDay()->toDateString() === $day) {
+                $periods[$last][1] = $day;
+            } else {
+                $periods[] = [$day, $day];
+            }
+        }
+
+        return array_map(fn (array $period) => implode('–', array_unique(array_map(
+            fn (string $day) => Carbon::parse($day)->format('d/m'),
+            $period,
+        ))), $periods);
     }
 
     /**
